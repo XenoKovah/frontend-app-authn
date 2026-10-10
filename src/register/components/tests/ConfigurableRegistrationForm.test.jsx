@@ -165,6 +165,31 @@ describe('ConfigurableRegistrationForm', () => {
       expect(document.querySelector('#tos')).toBeTruthy();
     });
 
+    it('should show the age and country help text on focus', () => {
+      props = {
+        ...props,
+        formFields: { country: { countryCode: '', displayValue: '' } },
+        fieldDescriptions: {
+          age: { name: 'age', type: 'text', label: 'Age' },
+          country: { name: 'country' },
+        },
+      };
+
+      const { container, queryByText } = render(routerWrapper(reduxWrapper(
+        <IntlConfigurableRegistrationForm {...props} />,
+      )));
+      const ageHelp = 'For complying with countries\' rules for accounts for minors. Users younger than 13 are not allowed.';
+      const countryHelp = 'This sets which country\'s Leaderboard your account will appear on.';
+
+      expect(queryByText(ageHelp)).toBeNull();
+      fireEvent.focus(container.querySelector('#age'));
+      expect(queryByText(ageHelp)).toBeTruthy();
+
+      expect(queryByText(countryHelp)).toBeNull();
+      fireEvent.focus(container.querySelector('input[name="country"]'));
+      expect(queryByText(countryHelp)).toBeTruthy();
+    });
+
     it('should check TOS and honor code fields if they exist when auto submitting register form', () => {
       props = {
         ...props,

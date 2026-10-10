@@ -44,6 +44,10 @@ const ConfigurableRegistrationForm = (props) => {
 
   const formFieldDescriptions = [];
   const honorCode = [];
+  // Focus-only help text for configurable fields, keyed by backend field name.
+  const fieldHelpText = {
+    [FIELDS.AGE]: [formatMessage(messages['help.text.age'])],
+  };
   const flags = {
     showConfigurableRegistrationFields: getConfig().ENABLE_DYNAMIC_REGISTRATION_FIELDS,
     showConfigurableEdxFields: getConfig().SHOW_CONFIGURABLE_EDX_FIELDS,
@@ -153,6 +157,7 @@ const ConfigurableRegistrationForm = (props) => {
                 handleBlur={handleOnBlur}
                 handleFocus={handleOnFocus}
                 errorMessage={fieldErrors[fieldData.name]}
+                helpText={fieldHelpText[fieldData.name]}
                 isRequired
               />
             </span>,
@@ -172,6 +177,7 @@ const ConfigurableRegistrationForm = (props) => {
           handleErrorChange={handleErrorChange}
           onBlurHandler={handleOnBlur}
           onFocusHandler={handleOnFocus}
+          helpText={[formatMessage(messages['help.text.country'])]}
         />
       </span>,
     );
