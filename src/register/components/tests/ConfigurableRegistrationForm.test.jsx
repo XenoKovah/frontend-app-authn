@@ -234,7 +234,7 @@ describe('ConfigurableRegistrationForm', () => {
       const { container, queryByText } = render(routerWrapper(renderWrapper(
         <ConfigurableRegistrationForm {...props} />,
       )));
-      const ageHelp = 'For complying with countries\' rules for accounts for minors. Users younger than 13 are not allowed.';
+      const ageHelp = 'For complying with countries\' rules for accounts for minors. Users younger than 14 are not allowed.';
       const countryHelp = 'This sets which country\'s Leaderboard your account will appear on.';
 
       expect(queryByText(ageHelp)).toBeNull();

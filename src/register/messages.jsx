@@ -60,7 +60,7 @@ const messages = defineMessages({
   },
   'help.text.age': {
     id: 'help.text.age',
-    defaultMessage: 'For complying with countries\' rules for accounts for minors. Users younger than 13 are not allowed.',
+    defaultMessage: 'For complying with countries\' rules for accounts for minors. Users younger than 14 are not allowed.',
     description: 'Help text for age field on registration page',
   },
   'help.text.country': {
