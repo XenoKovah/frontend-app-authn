@@ -1,20 +1,41 @@
-import { Form, Icon } from '@openedx/paragon';
+import { useState } from 'react';
+
+import { Form, Icon, TransitionReplace } from '@openedx/paragon';
 import { ExpandMore } from '@openedx/paragon/icons';
 import PropTypes from 'prop-types';
 
 const FormFieldRenderer = (props) => {
   let formField = null;
   const {
-    className, errorMessage, fieldData, onChangeHandler, isRequired, value,
+    className, errorMessage, fieldData, helpText, onChangeHandler, isRequired, value,
   } = props;
+  const [hasFocus, setHasFocus] = useState(false);
 
   const handleFocus = (e) => {
+    setHasFocus(true);
     if (props.handleFocus) { props.handleFocus(e); }
   };
 
   const handleOnBlur = (e) => {
+    setHasFocus(false);
     if (props.handleBlur) { props.handleBlur(e); }
   };
+
+  // Same focus-only help text as FormGroup (e.g. the email field's "For account activation...").
+  const renderHelpText = () => (
+    <TransitionReplace>
+      {hasFocus && helpText.length ? (
+        <Form.Control.Feedback type="default" key="help-text" className="d-block form-text-size">
+          {helpText.map((message, index) => (
+            <span key={`help-text-${index.toString()}`}>
+              {message}
+              <br />
+            </span>
+          ))}
+        </Form.Control.Feedback>
+      ) : <div key="empty" />}
+    </TransitionReplace>
+  );
 
   switch (fieldData.type) {
     case 'select': {
@@ -40,6 +61,7 @@ const FormFieldRenderer = (props) => {
               <option className="data-hj-suppress" key={option[0]} value={option[0]}>{option[1]}</option>
             ))}
           </Form.Control>
+          {renderHelpText()}
           {isRequired && errorMessage && (
             <Form.Control.Feedback id={`${fieldData.name}-error`} type="invalid" className="form-text-size" hasIcon={false}>
               {errorMessage}
@@ -63,6 +85,7 @@ const FormFieldRenderer = (props) => {
             onBlur={handleOnBlur}
             onFocus={handleFocus}
           />
+          {renderHelpText()}
           {isRequired && errorMessage && (
             <Form.Control.Feedback id={`${fieldData.name}-error`} type="invalid" className="form-text-size" hasIcon={false}>
               {errorMessage}
@@ -85,6 +108,7 @@ const FormFieldRenderer = (props) => {
             onBlur={handleOnBlur}
             onFocus={handleFocus}
           />
+          {renderHelpText()}
           {isRequired && errorMessage && (
             <Form.Control.Feedback id={`${fieldData.name}-error`} type="invalid" className="form-text-size" hasIcon={false}>
               {errorMessage}
@@ -131,6 +155,7 @@ FormFieldRenderer.defaultProps = {
   handleBlur: null,
   handleFocus: null,
   errorMessage: '',
+  helpText: [],
   isRequired: false,
 };
 
@@ -146,6 +171,7 @@ FormFieldRenderer.propTypes = {
   handleBlur: PropTypes.func,
   handleFocus: PropTypes.func,
   errorMessage: PropTypes.string,
+  helpText: PropTypes.arrayOf(PropTypes.string),
   isRequired: PropTypes.bool,
   value: PropTypes.oneOfType([
     PropTypes.string,

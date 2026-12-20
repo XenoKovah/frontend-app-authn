@@ -58,6 +58,16 @@ const messages = defineMessages({
     defaultMessage: 'For account activation and important updates',
     description: 'Help text for email field on registration page',
   },
+  'help.text.age': {
+    id: 'help.text.age',
+    defaultMessage: 'For complying with countries\' rules for accounts for minors. Users younger than 13 are not allowed.',
+    description: 'Help text for age field on registration page',
+  },
+  'help.text.country': {
+    id: 'help.text.country',
+    defaultMessage: 'This sets which country\'s Leaderboard your account will appear on.',
+    description: 'Help text for country field on registration page',
+  },
   // Form buttons
   'create.account.for.free.button': {
     id: 'create.account.for.free.button',

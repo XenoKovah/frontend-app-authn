@@ -1,5 +1,5 @@
 import { getConfig } from '@edx/frontend-platform';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import FieldRenderer from '../FieldRenderer';
 
@@ -62,6 +62,25 @@ describe('FieldRendererTests', () => {
     expect(input.type).toEqual(fieldData.type);
     expect(label.textContent).toContain('Why do you want to join this platform?');
     expect(value).toEqual('These are my goals.');
+  });
+
+  it('should show help text only while the field has focus', async () => {
+    const fieldData = {
+      type: 'text',
+      label: 'Age',
+      name: 'age-field',
+    };
+
+    const { container, queryByText } = render(
+      <FieldRenderer fieldData={fieldData} onChangeHandler={changeHandler} helpText={['Age help']} />,
+    );
+    const input = container.querySelector('input#age-field');
+
+    expect(queryByText('Age help')).toBeNull();
+    fireEvent.focus(input);
+    expect(queryByText('Age help')).toBeTruthy();
+    fireEvent.blur(input);
+    await waitFor(() => expect(queryByText('Age help')).toBeNull());
   });
 
   it('should render an input field', () => {

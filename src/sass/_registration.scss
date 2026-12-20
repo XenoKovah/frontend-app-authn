@@ -6,6 +6,19 @@
   margin-bottom: 0 !important;
 }
 
+// Open the country list below the field's help text instead of over it.
+.country-field {
+  position: relative;
+
+  .pgn__form-autosuggest__wrapper {
+    position: static;
+  }
+
+  .pgn__form-autosuggest__wrapper .pgn__form-autosuggest__dropdown {
+    top: calc(100% + 0.375rem);
+  }
+}
+
 .email-suggestion-alert-error  {
   padding: 0.5rem 1rem;
 

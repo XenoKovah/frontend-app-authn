@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { FormAutosuggest, FormAutosuggestOption, FormControlFeedback } from '@openedx/paragon';
+import {
+  FormAutosuggest, FormAutosuggestOption, FormControlFeedback, TransitionReplace,
+} from '@openedx/paragon';
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 
@@ -19,6 +21,8 @@ import messages from '../../messages';
  * - Performing country field validations
  * - clearing error on focus
  * - setting value on change and selection
+ * - showing help text while the field is in use
+ * - listing every country when opened, even if a country is already filled in
  */
 const CountryField = (props) => {
   const {
@@ -27,6 +31,7 @@ const CountryField = (props) => {
     onChangeHandler,
     handleErrorChange,
     onFocusHandler,
+    helpText,
   } = props;
   const { formatMessage } = useIntl();
 
@@ -40,6 +45,27 @@ const CountryField = (props) => {
     selectionValue: selectedCountry.displayValue,
     selectionId: selectedCountry.countryCode,
   };
+
+  const containerRef = useRef(null);
+  const wasActive = useRef(false);
+  const [hasFocus, setHasFocus] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  // FormAutosuggest filters its list by the text in the box, so a filled-in country (e.g. the
+  // GeoIP guess) would list only itself. The box is emptied while in use and this country is
+  // put back if the user leaves without choosing another.
+  const [stashedCountry, setStashedCountry] = useState(null);
+  const isActive = hasFocus || isDropdownOpen;
+
+  // FormAutosuggest keeps its open state private, so watch its listbox for options.
+  useEffect(() => {
+    const dropdown = containerRef.current?.querySelector('.pgn__form-autosuggest__dropdown');
+    if (!dropdown) {
+      return undefined;
+    }
+    const observer = new MutationObserver(() => setIsDropdownOpen(dropdown.children.length > 0));
+    observer.observe(dropdown, { childList: true });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (backendCountryCode && backendCountryCode !== selectedCountry?.countryCode) {
@@ -66,11 +92,6 @@ const CountryField = (props) => {
   }, [backendCountryCode, countryList]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleOnBlur = (event) => {
-    // Do not run validations when drop-down arrow is clicked
-    if (event.relatedTarget && event.relatedTarget.className.includes('pgn__form-autosuggest__icon-button')) {
-      return;
-    }
-
     const { value } = event.target;
 
     const { error } = validateCountryField(
@@ -79,14 +100,65 @@ const CountryField = (props) => {
     handleErrorChange('country', error);
   };
 
+  // Validate once the user is done with the field (focus gone and dropdown closed), not on every
+  // input blur: picking an option or the arrow blurs the input first, and an error appearing
+  // then would shift the list under the pointer.
+  useEffect(() => {
+    if (isActive) {
+      wasActive.current = true;
+      return;
+    }
+    if (!wasActive.current) {
+      return;
+    }
+    wasActive.current = false;
+    if (stashedCountry && !selectedCountry.displayValue) {
+      onChangeHandler({ target: { name: 'country' } }, stashedCountry);
+      setStashedCountry(null);
+      return;
+    }
+    setStashedCountry(null);
+    handleOnBlur({ target: { name: 'country', value: selectedCountry.displayValue || '' } });
+  }, [isActive]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const emptyForBrowsing = () => {
+    const input = containerRef.current?.querySelector('input[name="country"]');
+    if (isDropdownOpen || stashedCountry || !selectedCountry.countryCode || !input?.value) {
+      return;
+    }
+    setStashedCountry({ ...selectedCountry });
+    // Empty it through FormAutosuggest's own input handler: that updates its internal text in
+    // the same event, so the click that opens the list right after is already unfiltered.
+    // (Changing the `value` prop only reaches that text in a later render.)
+    const setInputValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setInputValue.call(input, '');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
   const handleOnFocus = (event) => {
     handleErrorChange('country', '');
     clearRegistrationBackendError('country');
     onFocusHandler(event);
   };
 
+  const handleContainerFocus = () => {
+    setHasFocus(true);
+    emptyForBrowsing();
+  };
+
+  const handleContainerBlur = (event) => {
+    if (!containerRef.current?.contains(event.relatedTarget)) {
+      setHasFocus(false);
+    }
+  };
+
   const handleOnChange = (value) => {
     onChangeHandler({ target: { name: 'country' } }, { countryCode: value.selectionId, displayValue: value.userProvidedText });
+    if (value.selectionId !== '') {
+      setStashedCountry(null);
+      // The clicked option is removed from the page without firing blur, so re-check focus.
+      setTimeout(() => setHasFocus(!!containerRef.current?.contains(document.activeElement)));
+    }
 
     // We have put this check because proviously we also had onSelected event handler and we call
     // the onBlur on that event handler but now there is no such handler and we only have
@@ -104,19 +176,39 @@ const CountryField = (props) => {
   ));
 
   return (
-    <div className="mb-4">
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      className="mb-4 country-field"
+      ref={containerRef}
+      onFocus={handleContainerFocus}
+      onBlur={handleContainerBlur}
+      // Safari does not focus buttons on click, so the dropdown arrow never fires onFocus.
+      onMouseDown={emptyForBrowsing}
+    >
       <FormAutosuggest
         floatingLabel={formatMessage(messages['registration.country.label'])}
         aria-label="form autosuggest"
         name="country"
         value={countryFieldValue || {}}
+        placeholder={stashedCountry?.displayValue || ''}
         className={classNames({ 'form-field-error': props.errorMessage })}
         onFocus={(e) => handleOnFocus(e)}
-        onBlur={(e) => handleOnBlur(e)}
         onChange={(value) => handleOnChange(value)}
       >
         {getCountryList()}
       </FormAutosuggest>
+      <TransitionReplace>
+        {isActive && helpText.length ? (
+          <FormControlFeedback type="default" key="help-text" className="d-block form-text-size">
+            {helpText.map((message, index) => (
+              <span key={`help-text-${index.toString()}`}>
+                {message}
+                <br />
+              </span>
+            ))}
+          </FormControlFeedback>
+        ) : <div key="empty" />}
+      </TransitionReplace>
       {props.errorMessage !== '' && (
         <FormControlFeedback
           key="error"
@@ -142,6 +234,7 @@ CountryField.propTypes = {
   errorMessage: PropTypes.string,
   onChangeHandler: PropTypes.func.isRequired,
   handleErrorChange: PropTypes.func.isRequired,
+  helpText: PropTypes.arrayOf(PropTypes.string),
   onFocusHandler: PropTypes.func.isRequired,
   selectedCountry: PropTypes.shape({
     displayValue: PropTypes.string,
@@ -151,6 +244,7 @@ CountryField.propTypes = {
 
 CountryField.defaultProps = {
   errorMessage: null,
+  helpText: [],
   selectedCountry: {
     value: '',
   },
