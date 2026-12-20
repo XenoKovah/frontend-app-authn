@@ -120,7 +120,7 @@ describe('ResetPasswordPage', () => {
   // ******** form submission tests ********
 
   it('with valid inputs resetPassword action is dispatched', async () => {
-    const password = 'test-password-1';
+    const password = 'test-password-123456';
 
     renderWithProviders();
 
@@ -254,7 +254,7 @@ describe('ResetPasswordPage', () => {
     });
 
     const { container } = renderWithProviders();
-    const expectedText = 'Password criteria has not been metPassword must contain at least 8 characters, at least one letter, and at least one number';
+    const expectedText = 'Password criteria has not been metPassword must contain at least 18 characters';
     const newPasswordInput = container.querySelector('input#newPassword');
     newPasswordInput.value = 'test-password';
     fireEvent.change(newPasswordInput);
@@ -329,7 +329,7 @@ describe('ResetPasswordPage', () => {
     const confirmPasswordInput = screen.getByLabelText('Confirm password');
     const resetPasswordButton = screen.getByRole('button', { name: /Reset password/i });
 
-    const password = 'TestPassword123!';
+    const password = 'TestPassword123456!';
     fireEvent.change(newPasswordInput, { target: { value: password } });
     fireEvent.change(confirmPasswordInput, { target: { value: password } });
     fireEvent.click(resetPasswordButton);
@@ -364,7 +364,7 @@ describe('ResetPasswordPage', () => {
   });
 
   it('should handle reset password onError with token_invalid true', async () => {
-    const password = 'test-password-1';
+    const password = 'test-password-123456';
     mockValidateToken.mockImplementation((tokenValue, { onSuccess }) => {
       onSuccess({ is_valid: true, token: 'validated-token' });
     });
@@ -410,7 +410,7 @@ describe('ResetPasswordPage', () => {
   });
 
   it('should handle reset password onError with token_invalid false', async () => {
-    const password = 'test-password-1';
+    const password = 'test-password-123456';
     const errorMessage = 'Password validation failed';
     mockValidateToken.mockImplementation((tokenValue, { onSuccess }) => {
       onSuccess({ is_valid: true, token: 'validated-token' });
